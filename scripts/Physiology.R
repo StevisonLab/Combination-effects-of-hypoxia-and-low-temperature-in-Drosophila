@@ -1,3 +1,5 @@
+# Data Manipulation -------
+
 ##Load data
 
 CTmax<- read_csv("rawdata/CTmax.csv", col_types = cols(Bottle = col_number(), Vial_Number = col_number(), Sex = col_factor(levels = c("M", "F")), Ctmax_Temp = col_number(), Date = col_character(), Comments = col_character()))
@@ -45,6 +47,7 @@ RQ_combined_summary <- RQ_summary %>%
   full_join(O2_summary,  by = c("treatment", "stock"))
 
 write_csv(as.data.frame(RQ_combined_summary),"output/RQ_combined_summary.csv")
+
 ##New column to group data as Sensitive or Tolerant
 CT2$Tolerance=ifelse(CT2$stock=="391","Sensitive", ifelse(CT2$stock=="491","Sensitive", ifelse(CT2$stock=="42","Sensitive", "Tolerant")))
 Bodymass$Tolerance = ifelse(Bodymass$Stock=="391","Sensitive", ifelse(Bodymass$Stock=="491","Sensitive", ifelse(Bodymass$Stock=="42","Sensitive", "Tolerant")))
@@ -84,7 +87,7 @@ RQ_combined_summary <- RQ_summary %>%
 ##Remove data from outliers that present comments of "Looks dead"
 CT_f <- subset(CT_f, CT_f$Ctmax_Temp>37, select = c(1:13))
 
-###CTmax Analysis
+# CTmax Analysis --------
 #Stats just for females (without 391)
 lmerCT_F <- lmer(Ctmax_Temp  ~ (1|F1_cross_vial_num) + oxygen*temperature*stock, data = CT_f)
 LmerCT_F <- summary(lmerCT_F)$coefficients
@@ -106,7 +109,7 @@ cld_ctmax <- cld_ctmax %>%
                                (temperature == "25°C" & stock == 491) | 
                                (temperature == "18°C" & stock == 508), 
                              1, 0))
-###Body mass analysis
+# Body mass analysis -----------
 #Stats Females body mass by tolerance
 lmW <- lm(Weight  ~ oxygen*temperature*Stock, data = Mass_f)
 summary(lmW)
@@ -126,7 +129,7 @@ cld_bodymass <- cld_bodymass %>%
                                (temperature == "Low" & Stock == 42) | 
                                (temperature == "Control" & Stock == 42), 
                              1, 0))
-##Stats RQ
+# Stats RQ -------------
 resp_f$RQ <- as.numeric(resp_f$RQ)
 
 lmerRQ <- lmer(RQ  ~ (1|F1_cross_vial_num) + oxygen*temperature*stock, data = resp_f)
@@ -196,7 +199,7 @@ fun <- function(x){
   c(m=mean(x), v=var(x), n=length(x), min=min(x), max=max(x))
 }
 
-##Summaries for plotting
+# Summaries for plotting ---------
 CTS=summaryBy(Ctmax_Temp~treatment+stock,data=CT_f,FUN = mean,na.rm=T, stringsAsFactors = FALSE)
 CT.summarized=merge(CTS,cld_RQ, stringsAsFactors = FALSE, na.rm=TRUE, check.names = F)
 CT.summarized$group=ifelse(CT.summarized$.group=="  b","b", ifelse(CT.summarized$.group==" ab","ab", ifelse(CT.summarized$.group==" a ","a", CT.summarized$.group)))
@@ -248,27 +251,34 @@ coul2=colorRampPalette(brewer.pal(9,"Blues"))(30)
 #stock_summary$color2=coul2[stock_summary$Chillcoma]
 
 cld_ctmax$stock=as.factor(cld_ctmax$stock)
+cld_ctmax <- cld_ctmax %>%
+  mutate(highlights = ifelse((temperature == "18°C" & stock %in% c(42, 1)) | 
+                               (temperature == "25°C" & stock == 491) | 
+                               (temperature == "18°C" & stock == 508), 
+                             1, 0))
+
 #color_order=stock_summary[order(stock_summary$Paraquat),]$color
 #color_order2=stock_summary[order(stock_summary$Chillcoma),]$color
 highlighted_data<- filter(cld_ctmax, highlights > 0)
 
+# Plots -------------
 ChCT_gxe_map <- ggplot(cld_ctmax, aes(x=oxy_mod, y=emmean,col=factor(stock,levels = stock_order))) +
   facet_wrap(~temp_mod, labeller = labeller(temp_mod =c("18" = "18°C","25" = "25°C"))) +
   xlab("Oxygen") + theme(plot.title = element_blank()) +
   ylab(bquote(Critical~thermal~maximum~(CT[max]~"°C"))) + 
   scale_x_continuous(limits=c(8,21),breaks=c(8,21),labels=c("8%","21%")) +  
-  theme_base()+ scale_color_manual( values = c("#1b9e77","#d95f02","#e7298a"))+
-#  geom_errorbar(data = highlighted_data, 
-#                aes(x = oxy_mod, ymin = lower.CL, ymax = upper.CL, 
-#                    group = stock, color = factor(stock, levels = stock_order2)), 
-#                width = 0.1, size = 2) +
+  theme_base()+ scale_color_manual( values = c("#1b9e77","#d95f02","#7570b3","#e7298a"))+
+  geom_errorbar(aes(x = oxy_mod, ymin = lower.CL, ymax = upper.CL, 
+                    group = stock, color = factor(stock, levels = stock_order)), 
+                width = 0.1, size = 2) +
   
   geom_line(linewidth = 2, lineend = "round")+ theme(legend.title=element_blank()) +
-  gghighlight(highlights > 0, calculate_per_facet = TRUE)
+  gghighlight(highlights > 0, calculate_per_facet = TRUE,use_direct_label = FALSE,
+              keep_scales = TRUE)
 
 ChCT_gxe_map
 
-ggsave("figures/Figure3A.png",ChCT_gxe_map,dpi = 600,width = 6.5,height = 4.5,units = "in")
+#ggsave("figures/Figure3A.png",ChCT_gxe_map,dpi = 600,width = 6.5,height = 4.5,units = "in")
 
 
 #1b9e77
@@ -289,16 +299,15 @@ ChBD_gxe_map <- ggplot(cld_bodymass, aes(x=oxy_mod, y=emmean,col=factor(Stock,le
   theme_base()+ 
   scale_color_manual( values = c("#1b9e77","#d95f02","#7570b3","#e7298a"))+
   scale_x_continuous(limits=c(8,21),breaks=c(8,21),labels=c("8%","21%")) +  
-  geom_errorbar(data = highlighted_data2, 
-                aes(x = oxy_mod, ymin = lower.CL, ymax = upper.CL, 
-                    group = Stock, color = factor(Stock, levels = stock_order2)), 
+  geom_errorbar(aes(x = oxy_mod, ymin = lower.CL, ymax = upper.CL, 
+                    group = Stock, color = factor(Stock, levels = stock_order)), 
                 width = 0.1, size = 2) +
   
   geom_line(linewidth = 2, lineend = "round")+ theme(legend.title=element_blank()) +
   gghighlight(highlights > 0, calculate_per_facet = TRUE)
 ChBD_gxe_map
 
-ggsave("figures/Figure3B.png",ChBD_gxe_map,dpi = 600,width = 6.5,height = 4.5,units = "in")
+#ggsave("figures/Figure3B.png",ChBD_gxe_map,dpi = 600,width = 6.5,height = 4.5,units = "in")
 
 
 
@@ -325,3 +334,43 @@ ChRQ_gxe_map <- ggplot(cld_RQ, aes(x=oxy_mod, y=emmean,col=factor(stock,levels =
   geom_line(linewidth = 2, lineend = "round")+ theme(legend.title=element_blank()) +
   gghighlight(highlights > 1, calculate_per_facet = TRUE)
 ChRQ_gxe_map
+
+
+# Final Multi-panel Plot --------------------------------------------------
+
+library(cowplot)
+library(patchwork)
+
+# Remove x-axis label and text from top plot
+ChCT_gxe_map_clean <- ChCT_gxe_map + 
+  theme(axis.title.x = element_blank(),
+        axis.text.x = element_blank(),
+        axis.ticks.x = element_blank())
+
+# Extract legend from the working plot
+legend <- get_legend(ChBD_gxe_map)
+
+# Create the stacked plots without any legend
+CT_nolegend <- ChCT_gxe_map_clean + theme(legend.position = "none")
+ChBD_gxe_map_nolegend <- ChBD_gxe_map + theme(legend.position = "none")
+
+stacked <- plot_grid(
+  CT_nolegend,
+  ChBD_gxe_map_nolegend ,
+  ncol = 1,
+  nrow = 2,
+  align = "v",
+  axis = "lr"
+)
+
+# Combine stacked plots with legend, rel_widths controls legend width
+combined <- plot_grid(
+  stacked,
+  legend,
+  ncol = 2,
+  rel_widths = c(1, 0.15),  # adjust 0.15 to make legend wider/narrower
+  rel_heights = c(0.85, 1.1)  # make bottom panel slightly taller to compensate for x-axis
+)
+combined
+ggsave("figures/Figure3_Combined.png", combined, dpi = 600, width = 6.5, height = 9, units = "in")
+

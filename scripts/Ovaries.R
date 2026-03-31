@@ -16,6 +16,7 @@ library(MASS)
 library(ggthemes)
 library(gghighlight)
 library(forcats)
+library(performance)
 #Load results from model characterization
 
 ##Load models of counts
@@ -134,16 +135,16 @@ fit_zinb_m1$fit$convergence #should be 0
 simulateResiduals(fit_zinb_m1, plot = TRUE)
 
 #Lets add other type of complexity to the model with the Timepoint interactions
-fit_zinb_m4 <- glmmTMB(Number_Oocyte ~  Stage + Timepoint + Temperature + Temperature * Stock + Oxygen + Oxygen * Stock + Stock + Temperature * Oxygen * Stock + Stock *Timepoint + Temperature *Timepoint + Oxygen*Timepoint + Timepoint*Temperature*Oxygen + Timepoint*Temperature*Oxygen*Stock +
+fit_zinb_m4 <- glmmTMB(Number_Oocyte ~  Stage + Timepoint + Temperature + Temperature * Stock + Oxygen + Oxygen * Stock + Stock + Temperature * Oxygen * Stock + Stock *Timepoint + Temperature *Timepoint + Oxygen*Timepoint + Timepoint*Temperature*Oxygen + Timepoint*Temperature*Oxygen*Stock + 
                         (1|Ovary_cor) ,
                       ziformula = ~ Stage  ,  # Stage predicts structural zeros
                       family = nbinom2,
                       data = Ovas,control = glmmTMBControl(optimizer = nlminb))
 
 fit_zinb_m4$fit$convergence #should be 0
-simulateResiduals(fit_zinb_no_interactions, plot = TRUE)
+simulateResiduals(fit_zinb_m4, plot = TRUE)
 #summary(fit_zinb_m4)
-#Model with interactions largely removed a lot of the residual errors!
+#Model with interactions largely removed a lot of the residual errors! Any more interactions and it either fails to converge or hallucinates DFs.
 
 #Compare using AIC
 AIC(fit_zinb_m1, fit_zinb_m4)
@@ -475,6 +476,7 @@ cor.test(Ovas$TUNEL_Cell,Ovas$TUNEL_negative,method="pearson")
 TBnlmer2 <- glmer(cbind(Ovas$TUNEL_Cell,Ovas$TUNEL_negative) ~Stage_grouped + Timepoint + Temperature + Temperature * Stock + Oxygen + Oxygen * Stock + Stock + Temperature * Oxygen * Stock + Stock *Stage_grouped + Temperature *Stage_grouped + Oxygen*Stage_grouped + Stage_grouped*Temperature*Oxygen + Stage_grouped*Temperature*Oxygen*Stock +
                     (1|Ovary_cor), data = Ovas, family = binomial(link="logit"), control = glmerControl(optimizer = "bobyqa",
                                                                                                         optCtrl = list(maxfun = 2e5)))
+
 check_overdispersion(TBnlmer2)
 #No overdispersion detected!!
 
@@ -622,4 +624,3 @@ Figure6A=ggplot() +
 
 Figure6A
 ggsave("figures/Figure6A.png",Figure6A,dpi = 600,width = 6.5,height = 4.5,units = "in")
-

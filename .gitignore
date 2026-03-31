@@ -1,3 +1,5 @@
 
 .DS_Store
 /no_sync
+.RData
+.Rhistory

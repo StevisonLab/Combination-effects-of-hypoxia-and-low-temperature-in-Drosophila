@@ -59,13 +59,13 @@ date_calc=function(date_in) {
 }
 
 # Merge phenotype data with backcross/treatment data
-#source("scripts/merge-data.R")
-
-#Fecundity analysis
-#source("scripts/Fecundity.R")
+source("scripts/merge-data.R")
 
 #Physiology
 source("scripts/Physiology.R")
+
+#F1 and F2 fertility analysis
+source("scripts/Fertility.R")
 
 #Ovary analysis - Oocyte count and TUNEL results
 source("scripts/Ovaries.R")
