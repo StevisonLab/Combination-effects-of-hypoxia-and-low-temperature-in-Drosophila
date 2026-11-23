@@ -165,7 +165,7 @@ rawdata <- read.csv("rawdata/Hypoxia_Phenotyping_9_2_no_email_ALL.csv", header= 
 
 #get sum of males
 for (i in 1:length(rawdata$num_females)) {
-  rawdata$num_males[i]=sum(c(rawdata$wt.wt.wt.wt[i],rawdata$mt.mt.mt.mt[i],rawdata$y.wt.wt.wt[i],rawdata$wt.cv.wt.wt[i],rawdata$wt.wt.v.wt[i],rawdata$wt.wt.wt.f[i],rawdata$y.cv.wt.wt[i],rawdata$y.cv.v.wt[i],rawdata$y.wt.v.wt[i],rawdata$y.wt.wt.f[i],rawdata$wt.wt.v.f[i],rawdata$wt.cv.v.f[i],rawdata$wt.cv.v.wt[i],rawdata$wt.cv.wt.f[i],rawdata$y.wt.v.f[i],rawdata$y.cv.wt.f[i]),na.rm=T)
+  rawdata$num_males[i]=sum(c(rawdata$wt.wt.wt.wt[i],rawdata$y.cv.v.f[i],rawdata$y.wt.wt.wt[i],rawdata$wt.cv.wt.wt[i],rawdata$wt.wt.v.wt[i],rawdata$wt.wt.wt.f[i],rawdata$y.cv.wt.wt[i],rawdata$y.cv.v.wt[i],rawdata$y.wt.v.wt[i],rawdata$y.wt.wt.f[i],rawdata$wt.wt.v.f[i],rawdata$wt.cv.v.f[i],rawdata$wt.cv.v.wt[i],rawdata$wt.cv.wt.f[i],rawdata$y.wt.v.f[i],rawdata$y.cv.wt.f[i]),na.rm=T)
 }
 
 rawdata$num_offspring=rawdata$num_females+rawdata$num_males
