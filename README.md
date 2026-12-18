@@ -1,6 +1,53 @@
 # Combination effects of hypoxia and low temperature in Drosophila
 
-This repository contains the raw data and code for the manuscript "Effects of hypoxia and low temperature on female physiology and reproduction of _Drosophila melanogaster_". 
+This repository contains the raw data and code for:
+
+Rivera-Rincón N, EC Saurette, AE May, AG Appel, and LS Stevison. Effects of hypoxia and low temperature on female physiology and reproduction of *Drosophila melanogaster*. *Journal of Insect Physiology* (in press). https://doi.org/XXXX
+
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.XXXXXXX.svg)](https://doi.org/10.5281/zenodo.XXXXXXX)
 
 ## Abstract
-Because hypoxia and low temperature independently alter metabolism and reproductive investment, their interaction provides a tractable framework for testing whether combined stressors produce non-additive physiological and reproductive effects. Here, we investigated the single and combined effects of hypoxia and low temperature in _Drosophila melanogaster_ across multiple genetic backgrounds. We quantified metabolic rate, thermal tolerance, body mass, fertility, oogenesis progression, and oocyte apoptosis to assess organismal responses to environmental stress. Hypoxia generally increased respiratory quotient and body mass, but its effects on thermal tolerance and fertility were highly genotype dependent. Across traits, combined stressors frequently produced responses that differed from those observed under single stressors, including reduced fertility, altered oogenesis, and changes in oocyte cell death. Importantly, these effects were not uniform: some genotypes exhibited increased oocyte production or reduced cell death under combined stress, highlighting pronounced genotype-dependent differences in stress sensitivity and reproductive allocation. Together, our results demonstrate that the interaction between hypoxia and temperature can modulate metabolic and reproductive responses in ways that are not predictable from single-stressor responses alone. These findings highlight the importance of incorporating genetic background and interacting environmental stressors when evaluating organismal tolerance and adaptive potential under ongoing environmental change.
+
+Because hypoxia and low temperature can independently alter metabolism and reproductive investment, their interaction provides a tractable framework for testing how multiple stressors shape physiological and reproductive effects. Here, we investigated the single and combined effects of developmental hypoxia and low temperature in *Drosophila melanogaster* across multiple genetic backgrounds. We quantified respiratory exchange ratio (RER), rates of CO₂ production (V̇CO₂) and O₂ consumption (V̇O₂), critical thermal maximum (CTmax), body mass at eclosion, F₁ reproductive output, F₂ reproductive output following parental treatment, oogenesis progression, and oocyte apoptosis. RER was significantly affected by oxygen availability and differed among genetic backgrounds, with significant oxygen-by-temperature, temperature-by-genetic-background, and three-way interactions. V̇CO₂ differed among genetic backgrounds and showed a significant oxygen-by-genetic-background interaction, whereas V̇O₂ showed no statistically supported treatment effects. CTmax and body mass showed genotype-dependent responses to the developmental treatments, including significant higher order interactions. F₁ reproductive output was significantly affected by oxygen availability, rearing temperature, genetic background, and all two- and three-way interactions; rearing in hypoxia significantly reduced F₁ output in all five genetic backgrounds at 18°C and in three genetic backgrounds at 25°C. F₂ reproductive output differed among genetic backgrounds but showed no significant effects of parental oxygen, parental rearing temperature, or their interactions. Oocyte number and cell death depended strongly on developmental stage and showed context-dependent interactions with oxygen, temperature, time point, and genetic background. Together, these results show that genetic background can substantially modify physiological and reproductive responses to interacting environmental stressors, while also emphasizing that responses observed for one trait or genotype do not necessarily predict responses for another.
+
+## Running the analysis
+
+Open R in the repository folder and run the driver script:
+
+    source("Hypoxia_Driver.R")
+
+The driver loads the packages, merges the phenotype data with the cross and treatment data, and then runs each analysis in turn:
+
+1. `scripts/merge-data.R` merges the cross records, virgin collections, fecundity counts and backcross phenotyping into `rawdata/merged.csv`.
+2. `scripts/Physiology.R` fits the models for RER, V̇CO₂, V̇O₂, CTmax and body mass, and makes Figure 3.
+3. `scripts/Fertility.R` fits the F₁ and F₂ reproductive output models, and makes Figure 4.
+4. `scripts/Ovaries.R` fits the oocyte count and TUNEL models, and makes Figures 5 and 6.
+
+`scripts/DGRP_Lines.R` is run on its own. It plots the published DGRP paraquat and chill-coma phenotypes we used to choose the five lines (Figure S1).
+
+All paths are relative to the repository folder. Model tables are written to `output/` and figures to `figures/`.
+
+## Data
+
+| File | Contents |
+|---|---|
+| `rawdata/F1_Crosses.csv`, `rawdata/F1_Virgin_Collections.csv` | F₁ cross set-up and virgin female collections |
+| `rawdata/F1_Fecundity_Dup_rem.csv` | Daily F₁ offspring counts |
+| `rawdata/BackCrosses.csv`, `rawdata/Hypoxia_Phenotyping_9_2_no_email_ALL.csv` | Backcross set-up and offspring phenotypes (F₂ reproductive output) |
+| `rawdata/RQ.csv` | Closed-system respirometry (CO₂ and O₂) |
+| `rawdata/CTmax.csv` | Critical thermal maximum |
+| `rawdata/Weight.csv` | Body mass at eclosion |
+| `rawdata/Ovarioles.csv` | Oocyte counts and TUNEL scores per ovary |
+| `rawdata/Stressors_DGRP_Hypoxia.csv` | Published DGRP paraquat and chill-coma values |
+
+Flies recorded as dead during respirometry or CTmax assays are excluded, as are contaminated vials. DGRP-391 is excluded from the gas-exchange and CTmax models because it lacks control measurements.
+
+Ovary images are archived in the AURORA repository: https://doi.org/XXXX
+
+## Companion work
+
+The same crosses were used to measure meiotic recombination. That paper is Rivera-Rincón N, EC Saurette, LG Havard, and LS Stevison. Interaction of combined stressors and genetic background on recombination rate plasticity in *Drosophila melanogaster*. bioRxiv, https://doi.org/10.64898/2026.10.16.759659. Its code is in [Recombination_Hypoxia_LowTemp_in_DMEL](https://github.com/StevisonLab/Recombination_Hypoxia_LowTemp_in_DMEL).
+
+## Use of AI tools
+
+We used Claude (Anthropic) to check the code and outputs against the published results and to help draft this README. We reviewed and tested all changes. 

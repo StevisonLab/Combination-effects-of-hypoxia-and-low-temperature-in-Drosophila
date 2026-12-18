@@ -68,8 +68,8 @@ Bodymass$temperature=ifelse(Bodymass$Treatment=="Control","Control",ifelse(Bodym
 #line_508	12.57471561 
 #line_491	25.86499339 
 
-##Remove data from outliers that present comments of "Looks dead"
-resp2 <- subset(resp2, resp2$RQ<1.1, select = c(1:21))
+##Remove flies recorded as dead during measurement (Comments contain "dead")
+resp2 <- subset(resp2, !grepl("dead", resp2$Comments, ignore.case = TRUE), select = c(1:21))
 hist(resp2$RQ)
 ##Extract females and remove 391 since we don't have controls for them
 CT_f <- subset(CT2, CT2$Sex=="F", select = c(1:13))
@@ -84,8 +84,8 @@ O2_summary <- summary_by(VO2 ~ treatment + stock, data=resp_f, FUN=fun)
 RQ_combined_summary <- RQ_summary %>%
   full_join(CO2_summary, by = c("treatment", "stock")) %>%
   full_join(O2_summary,  by = c("treatment", "stock"))
-##Remove data from outliers that present comments of "Looks dead"
-CT_f <- subset(CT_f, CT_f$Ctmax_Temp>37, select = c(1:13))
+##Remove flies recorded as dead (Comments contain "dead")
+CT_f <- subset(CT_f, !grepl("dead", CT_f$Comments, ignore.case = TRUE), select = c(1:13))
 
 # CTmax Analysis --------
 #Stats just for females (without 391)
