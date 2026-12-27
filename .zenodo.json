@@ -1,0 +1,20 @@
+{
+  "title": "Combination effects of hypoxia and low temperature in Drosophila: data and code",
+  "description": "Raw data and R code for Rivera-Rincón N, EC Saurette, AE May, AG Appel, and LS Stevison. Effects of hypoxia and low temperature on female physiology and reproduction of Drosophila melanogaster. Journal of Insect Physiology (in press).",
+  "upload_type": "software",
+  "creators": [
+    {
+      "name": "Rivera-Rincón, Natalia",
+      "affiliation": "University of California, Riverside",
+      "orcid": "0000-0002-7785-7905"
+    },
+    {
+      "name": "Stevison, Laurie S.",
+      "affiliation": "Auburn University",
+      "orcid": "0000-0001-7900-5266"
+    }
+  ],
+  "license": "GPL-3.0-only",
+  "keywords": ["Drosophila", "hypoxia", "low temperature", "reproduction", "thermal tolerance", "oogenesis", "DGRP"],
+  "grants": [{"id": "10.13039/100000057::R35GM147501"}]
+}
