@@ -15,6 +15,5 @@
     }
   ],
   "license": "GPL-3.0-only",
-  "keywords": ["Drosophila", "hypoxia", "low temperature", "reproduction", "thermal tolerance", "oogenesis", "DGRP"],
-  "grants": [{"id": "10.13039/100000057::R35GM147501"}]
+  "keywords": ["Drosophila", "hypoxia", "low temperature", "reproduction", "thermal tolerance", "oogenesis", "DGRP"]
 }
