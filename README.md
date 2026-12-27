@@ -2,9 +2,7 @@
 
 This repository contains the raw data and code for:
 
-Rivera-Rincón N, EC Saurette, AE May, AG Appel, and LS Stevison. Effects of hypoxia and low temperature on female physiology and reproduction of *Drosophila melanogaster*. *Journal of Insect Physiology* (in press). https://doi.org/XXXX
-
-[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.XXXXXXX.svg)](https://doi.org/10.5281/zenodo.XXXXXXX)
+Rivera-Rincón N, EC Saurette, AE May, AG Appel, and LS Stevison. Effects of hypoxia and low temperature on female physiology and reproduction of *Drosophila melanogaster*. *Journal of Insect Physiology* (in press).
 
 ## Abstract
 
@@ -40,9 +38,9 @@ All paths are relative to the repository folder. Model tables are written to `ou
 | `rawdata/Ovarioles.csv` | Oocyte counts and TUNEL scores per ovary |
 | `rawdata/Stressors_DGRP_Hypoxia.csv` | Published DGRP paraquat and chill-coma values |
 
-Flies recorded as dead during respirometry or CTmax assays are excluded, as are contaminated vials. DGRP-391 is excluded from the gas-exchange and CTmax models because it lacks control measurements.
+Flies recorded as dead during respirometry or CTmax assays are excluded, as are contaminated vials. Offspring are counted over seven calendar days from the first count, for each F₁ cross vial and for each F₂ brood (transfer) vial. Reproductive output is modeled as offspring counts with the number of mothers as an offset, so estimates are adult offspring per female (per brood for F₂). DGRP-391 is excluded from the gas-exchange and CTmax models because it lacks control measurements.
 
-Ovary images are archived in the AURORA repository: https://doi.org/XXXX
+Ovary images are archived in Auburn University's AURORA repository; the link is in the paper's Data Availability statement.
 
 ## Companion work
 

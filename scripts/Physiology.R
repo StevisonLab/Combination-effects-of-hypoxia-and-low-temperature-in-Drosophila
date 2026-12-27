@@ -372,5 +372,53 @@ combined <- plot_grid(
   rel_heights = c(0.85, 1.1)  # make bottom panel slightly taller to compensate for x-axis
 )
 combined
-ggsave("figures/Figure3_Combined.png", combined, dpi = 600, width = 6.5, height = 9, units = "in")
+#Old two-panel Figure 3 (replaced by the accepted three-panel version below)
+#ggsave("figures/Figure3_Combined.png", combined, dpi = 600, width = 6.5, height = 9, units = "in")
 
+
+
+# Figure 3 (accepted version): RER, CTmax and body mass reaction norms ----------
+# Highlighting comes from the oxygen contrast (hypoxia vs normoxia) within each
+# temperature x genetic background combination: p < 0.05 shown opaque, others faded.
+oxygen_contrast_plotdata <- function(model, by_stock, scale = 1) {
+  emm <- emmeans(model, as.formula(paste("~ oxygen |", "temperature *", by_stock)))
+  ct <- as.data.frame(summary(contrast(emm, method = "revpairwise", adjust = "none"), infer = c(TRUE, TRUE)))
+  mm <- as.data.frame(summary(emm, infer = c(TRUE, FALSE)))
+  names(mm)[names(mm) == by_stock] <- "stock"
+  names(ct)[names(ct) == by_stock] <- "stock"
+  mm <- left_join(mm, ct[, c("temperature", "stock", "estimate", "p.value")], by = c("temperature", "stock"))
+  mm %>% mutate(emmean = emmean * scale, estimate = estimate * scale, lower.CL = lower.CL * scale, upper.CL = upper.CL * scale,
+                highlights = factor(ifelse(p.value < 0.05, 1, 0), levels = c(0, 1)),
+                temp_mod = ifelse(temperature == "Low", 18, 25),
+                oxy_mod = ifelse(oxygen == "Low", 8, 21))
+}
+fig3_RER  <- oxygen_contrast_plotdata(lmerRQ, "stock")
+fig3_CT   <- oxygen_contrast_plotdata(lmerCT_F, "stock")
+fig3_mass <- oxygen_contrast_plotdata(lmW, "Stock", scale = 1000)   # grams to mg
+write.csv(bind_rows(RER = fig3_RER, CTmax = fig3_CT, BodyMass_mg = fig3_mass, .id = "trait"),
+          "output/Physiology_oxygen_contrasts.csv", row.names = FALSE)
+
+stock_colors <- c("508" = "#1b9e77", "42" = "#d95f02", "57" = "#7570b3", "391" = "#66a61e", "491" = "#e7298a")
+reaction_norm <- function(d, ylabel) {
+  ggplot(d, aes(x = oxy_mod, y = emmean, col = factor(stock, levels = stock_order), alpha = highlights)) +
+    facet_wrap(~temp_mod, labeller = labeller(temp_mod = c("18" = "18°C", "25" = "25°C"))) +
+    geom_errorbar(aes(ymin = lower.CL, ymax = upper.CL), width = 0.1, linewidth = 2) +
+    geom_line(aes(group = stock), linewidth = 2, lineend = "round") +
+    scale_x_continuous(limits = c(7.5, 21.5), breaks = c(8, 21), labels = c("8%", "21%")) +
+    scale_color_manual(values = stock_colors, drop = FALSE) +
+    scale_alpha_manual(values = c("0" = 0.3, "1" = 1), guide = "none", drop = FALSE) +
+    xlab("Oxygen") + ylab(ylabel) + theme_bw() + theme(legend.title = element_blank())
+}
+no_x <- theme(axis.title.x = element_blank(), axis.text.x = element_blank(), axis.ticks.x = element_blank())
+Fig3A <- reaction_norm(fig3_RER, "Respiratory Exchange Ratio (RER)") + no_x
+Fig3B <- reaction_norm(fig3_CT, "Critical Thermal Maximum (CTmax)") + no_x
+Fig3C <- reaction_norm(fig3_mass, "Body mass (mg)")
+legend3 <- get_legend(Fig3C)
+stacked3 <- plot_grid(Fig3A + theme(legend.position = "none"),
+                      Fig3B + theme(legend.position = "none"),
+                      Fig3C + theme(legend.position = "none"),
+                      ncol = 1, align = "v", axis = "lr", labels = c("A", "B", "C"))
+Figure3 <- plot_grid(stacked3, legend3, ncol = 2, rel_widths = c(1, 0.15))
+ggsave("figures/Figure3_Combined.png", Figure3, dpi = 600, width = 6.5, height = 10, units = "in")
+# Vector version at the Elsevier 1.5-column width (140 mm) for final layout
+ggsave("figures/Figure3_Combined.pdf", Figure3, width = 140, height = 215, units = "mm", device = cairo_pdf)

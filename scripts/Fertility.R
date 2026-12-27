@@ -23,16 +23,16 @@ F1_fert_filtered <- F1_fert %>%
   group_by(F1_cross_vial_num) %>%
   mutate(
     first_entry_date = min(completion_time_fec),
-    cutoff_date = first_entry_date + 7
+    cutoff_date = first_entry_date + 6   # seven calendar days: day of first count (day 0) through day 6
   ) %>%
   filter(completion_time_fec <= cutoff_date) %>%
   ungroup() %>%
-  dplyr::select(-first_entry_date, -cutoff_date) 
+  dplyr::select(-first_entry_date, -cutoff_date)
 
-#Sum by vial and sex
+#Sum by vial and sex (all sums use the seven-day filtered counts)
 F1_fert_by_vial_sex <- aggregate(number_flies~F1_cross_vial_num+sex+treatment+stock+number_females, FUN=sum,data=F1_fert_filtered)
-F1_fert_by_vial <- aggregate(number_flies~F1_cross_vial_num+treatment+stock+number_females, FUN=sum,data=F1_fert)
-F1_fert_per_mom_per_vial <-aggregate(number_females~F1_cross_vial_num+treatment+stock, FUN=mean,data=F1_fert)
+F1_fert_by_vial <- aggregate(number_flies~F1_cross_vial_num+treatment+stock+number_females, FUN=sum,data=F1_fert_filtered)
+F1_fert_per_mom_per_vial <-aggregate(number_females~F1_cross_vial_num+treatment+stock, FUN=mean,data=F1_fert_filtered)
 F1_fert_per_mom <-aggregate(number_females~treatment+stock, FUN=sum,data=F1_fert_per_mom_per_vial)
 ##Summaries
 Sexsummary <- aggregate(number_flies~sex+F1_cross_vial_num+treatment+stock, FUN=sum,data=F1_fert_by_vial_sex)
@@ -93,23 +93,25 @@ dispersion_test(F1_fert_by_vial$fertility)
 ##with the probability being 0, data does not follow a poisson distribution
 
 # F1 Fertility Statistical Analysis: ----------
-lmerF1fert <- glmer(fertility~(1|F1_cross_vial_num) + temperature*oxygen*stock,data=F1_fert_by_vial,family=poisson(link = "log"),control = glmerControl(optimizer = "bobyqa", optCtrl = list(maxfun = 1e5)))
-lsmF1fert<- emmeans(lmerF1fert, ~ stock*oxygen*temperature)
-summary(lsmF1fert, infer=TRUE)
-contrast_results <- pairs(lsmF1fert, adjust = "tukey")
-summary(contrast_results) %>%
-  filter(p.value < 0.05)
-anova_F1fert=Anova(lmerF1fert)
+# Poisson GLM of offspring counts per cross vial, with log(number of mothers) as an offset,
+# so estimates are adult offspring per female. Type II likelihood-ratio tests.
+lmerF1fert <- glm(number_flies ~ temperature*oxygen*stock + offset(log(number_females)),data=F1_fert_by_vial,family=poisson(link = "log"))
+lsmF1fert<- emmeans(lmerF1fert, ~ stock*oxygen*temperature, offset = 0)
+F1_means <- as.data.frame(summary(lsmF1fert, infer=c(TRUE,FALSE), type="response"))
+write.csv(F1_means,"output/F1_fertility_means.csv", row.names = FALSE)
+# Oxygen contrast (hypoxia vs normoxia) within each temperature x genetic background
+F1_oxygen_contrasts <- as.data.frame(summary(contrast(emmeans(lmerF1fert, ~ oxygen|temperature*stock, offset = 0),
+                                                      method = "revpairwise", adjust = "none"),
+                                             infer=c(TRUE,TRUE), type="response"))
+F1_oxygen_contrasts$pct_change <- 100*(F1_oxygen_contrasts$ratio - 1)
+write.csv(F1_oxygen_contrasts,"output/F1_oxygen_contrasts.csv", row.names = FALSE)
+anova_F1fert=Anova(lmerF1fert, type = 2, test.statistic = "LR")
 write.csv(anova_F1fert,"output/F1_fertility_anova.csv")
 
-cld_F1fert <-cld(lsmF1fert, Letters = letters, alpha = 0.05)
-cld_F1fert <- cld_F1fert %>%
-  mutate(highlights = ifelse((temperature == "Low" & stock %in% c(57, 1)) | 
-                               (temperature == "Low" & stock == 508) |
-                               (temperature == "Control" & stock == 391) |
-                               (temperature == "Low" & stock == 42) | 
-                               (temperature == "Low" & stock == 491), 
-                             1, 0))
+# Highlight the genetic background x temperature combinations with a significant oxygen contrast
+cld_F1fert <- F1_means %>%
+  left_join(dplyr::select(F1_oxygen_contrasts, temperature, stock, p.value), by = c("temperature","stock")) %>%
+  mutate(highlights = ifelse(p.value < 0.05, 1, 0))
 
 # Plot F1 Fertility -------------------------------------------------------
 
@@ -125,17 +127,18 @@ highlighted_data4<- filter(cld_F1fert, highlights > 0)
 c("#1b9e77","#d95f02","#7570b3","#66a61e","#e7298a")
 
 ##GxE F1 Fertility
-F1_fert_gxe_map  <- ggplot(cld_F1fert, aes(x=oxy_mod, y=emmean,col=factor(stock,levels = stock_order))) +
-  facet_wrap(~temp_mod, labeller = labeller(temp_mod =c("18" = "18°C","25" = "25°C"))) + scale_y_continuous(limits = c(1.309648,2.849758), breaks = seq(1.3,2.85, by = 0.3))+
+# Estimated marginal means on the response scale (offspring per female); nonsignificant oxygen contrasts faded
+F1_fert_gxe_map  <- ggplot(cld_F1fert, aes(x=oxy_mod, y=rate,col=factor(stock,levels = stock_order), alpha=factor(highlights, levels = c(0,1)))) +
+  facet_wrap(~temp_mod, labeller = labeller(temp_mod =c("18" = "18°C","25" = "25°C"))) +
   xlab("Oxygen") + theme(plot.title = element_blank()) +
-  ylab(expression(paste(F[1]," Fertility"))) + 
-  scale_x_continuous(limits=c(8,21),breaks=c(8,21),labels=c("8%","21%")) +  
-  theme_base()+ scale_color_manual( values = c("#1b9e77","#d95f02","#7570b3","#66a61e","#e7298a"))+
-  geom_errorbar(aes(x = oxy_mod, ymin = asymp.LCL, ymax = asymp.UCL, 
-                    group = stock, color = factor(stock, levels = stock_order)), 
-                width = 0.1, size = 2) +
-  geom_line(linewidth = 2, lineend = "round")+ theme(legend.title=element_blank()) +
-  gghighlight(highlights > 0, calculate_per_facet = TRUE)
+  ylab(expression(paste("Adult offspring per ",F[1]," female"))) +
+  scale_x_continuous(limits=c(7.5,21.5),breaks=c(8,21),labels=c("8%","21%")) +
+  theme_classic()+ scale_color_manual( values = c("#1b9e77","#d95f02","#7570b3","#66a61e","#e7298a"))+
+  scale_alpha_manual(values = c("0" = 0.3, "1" = 1), guide = "none") +
+  geom_errorbar(aes(x = oxy_mod, ymin = asymp.LCL, ymax = asymp.UCL,
+                    group = stock, color = factor(stock, levels = stock_order)),
+                width = 0.1, linewidth = 2) +
+  geom_line(aes(group = stock), linewidth = 2, lineend = "round")+ theme(legend.title=element_blank())
 F1_fert_gxe_map
 
 #ggsave("figures/Figure4A.png",F1_fert_gxe_map,dpi = 600,width = 6.5,height = 4.5,units = "in")
@@ -156,7 +159,7 @@ bc_filtered <- fer_bc_vial %>%
   group_by(vial,day) %>%
   mutate(
     first_entry_date = min(completion_time),
-    cutoff_date = first_entry_date + 8
+    cutoff_date = first_entry_date + 6   # seven calendar days per brood vial, as for F1
   ) %>%
   filter(completion_time <= cutoff_date) %>%
   ungroup() %>%
@@ -175,8 +178,10 @@ plot(gf, main="Count data vs Poisson distribution")
 summary(gf)
 ##Like F1 fertility, the probability is 0
 
-#Testing dispersion in the model 
-fit_bcfer=glmer(fertility~(1|day) +(1|vial)+ temperature*oxygen*stock,data=fer_bc_vial,family=poisson(link = "log"),control = glmerControl(optimizer = "bobyqa", optCtrl = list(maxfun = 1e5)))
+#F2 model: Poisson GLMM of offspring counts per brood vial, with log(number of backcross females)
+#as an offset (estimates are offspring per female per brood), random intercepts for vial and brood (day).
+#Type II Wald chi-square tests.
+fit_bcfer=glmer(num_offspring~(1|day) +(1|vial)+ temperature*oxygen*stock + offset(log(number_bc_females)),data=fer_bc_vial,family=poisson(link = "log"),control = glmerControl(optimizer = "bobyqa", optCtrl = list(maxfun = 1e5)))
 print(summary(fit_bcfer))
 ferbc_stats=Anova(fit_bcfer, test="Chisq")
 ferbc_stats
@@ -184,14 +189,27 @@ write.csv(ferbc_stats,"output/F2_fertility_anova.csv")
 
 
 plot(fit_bcfer)
-lmfer<- emmeans(fit_bcfer, ~ oxygen*temperature*stock)
-lmfer2 <- as.data.frame(summary(lmfer, infer=TRUE))
-cld_fer <-cld(lmfer, Letters = letters, alpha = 0.05)
-cld_fer <- cld_fer %>%
-  mutate(highlights = ifelse((temperature == "Low" & stock %in% c(57, 1)) | 
-                               (temperature == "Low" & stock == 508) |
-                               (temperature == "Control" & stock == 42), 
-                             1, 0))
+lmfer<- emmeans(fit_bcfer, ~ oxygen*temperature*stock, offset = 0)
+lmfer2 <- as.data.frame(summary(lmfer, infer=c(TRUE,FALSE), type="response"))
+write.csv(lmfer2,"output/F2_fertility_means.csv", row.names = FALSE)
+F2_oxygen_contrasts <- as.data.frame(summary(contrast(emmeans(fit_bcfer, ~ oxygen|temperature*stock, offset = 0),
+                                                      method = "revpairwise", adjust = "none"),
+                                             infer=c(TRUE,TRUE), type="response"))
+F2_oxygen_contrasts$pct_change <- 100*(F2_oxygen_contrasts$ratio - 1)
+write.csv(F2_oxygen_contrasts,"output/F2_oxygen_contrasts.csv", row.names = FALSE)
+
+#Sample sizes reported in the Results
+F1_F2_counts <- data.frame(
+  generation = c("F1","F2"),
+  vials = c(nrow(F1_fert_by_vial), nrow(fer_bc_vial)),
+  crosses = c(nrow(F1_fert_by_vial), length(unique(fer_bc_vial$vial))),
+  mothers = c(sum(F1_fert_by_vial$number_females), NA),
+  offspring = c(sum(F1_fert_by_vial$number_flies), sum(fer_bc_vial$num_offspring)))
+write.csv(F1_F2_counts,"output/F1_F2_sample_counts.csv", row.names = FALSE)
+
+cld_fer <- lmfer2 %>%
+  left_join(dplyr::select(F2_oxygen_contrasts, temperature, stock, p.value), by = c("temperature","stock")) %>%
+  mutate(highlights = ifelse(p.value < 0.05, 1, 0))
 
 # Plotting results: -------------------
 #Fertility_summary$temp_mod=ifelse(Fertility_summary$temperature=="Low",18,25)
@@ -209,18 +227,17 @@ stock_order=c("508","42","57","391","491")
 highlighted_data5<- filter(cld_fer, highlights > 0)
 
 ##GxE BC Fertility
-Figure4B  <- ggplot(cld_fer, aes(x=oxy_mod, y=emmean,col=factor(stock,levels = stock_order))) +
-  facet_wrap(~temp_mod, labeller = labeller(temp_mod =c("18" = "18°C","25" = "25°C"))) + scale_y_continuous(limits = c(1.309648,2.849758), breaks = seq(1.3,2.85, by = 0.3))+
+Figure4B  <- ggplot(cld_fer, aes(x=oxy_mod, y=rate,col=factor(stock,levels = stock_order), alpha=factor(highlights, levels = c(0,1)))) +
+  facet_wrap(~temp_mod, labeller = labeller(temp_mod =c("18" = "18°C","25" = "25°C"))) +
   xlab("Oxygen") + theme(plot.title = element_blank()) +
-  ylab(expression(paste(F[2]," Fertility"))) + 
-  scale_x_continuous(limits=c(8,21),breaks=c(8,21),labels=c("8%","21%")) +  
-  theme_base()+ scale_color_manual( values = c("#1b9e77","#d95f02","#7570b3","#66a61e","#e7298a"))+
-  geom_line(linewidth = 2, lineend = "round")+ theme(legend.title=element_blank()) +
-          geom_errorbar(aes(x = oxy_mod, ymin = asymp.LCL, ymax = asymp.UCL, 
-                    group = stock, color = factor(stock, levels = stock_order)), 
-                width = 0.1, size = 2) +
-      gghighlight(highlights > 0, calculate_per_facet = TRUE,use_direct_label = FALSE,
-                  keep_scales = TRUE)
+  ylab(expression(paste("Adult offspring per ",F[2]," female"))) +
+  scale_x_continuous(limits=c(7.5,21.5),breaks=c(8,21),labels=c("8%","21%")) +
+  theme_classic()+ scale_color_manual( values = c("#1b9e77","#d95f02","#7570b3","#66a61e","#e7298a"))+
+  scale_alpha_manual(values = c("0" = 0.3, "1" = 1), guide = "none", drop = FALSE) +
+  geom_line(aes(group = stock), linewidth = 2, lineend = "round")+ theme(legend.title=element_blank()) +
+          geom_errorbar(aes(x = oxy_mod, ymin = asymp.LCL, ymax = asymp.UCL,
+                    group = stock, color = factor(stock, levels = stock_order)),
+                width = 0.1, linewidth = 2)
 Figure4B
 
 #ggsave("figures/Figure4B.png",Figure4B,dpi = 600,width = 6.5,height = 4.5,units = "in")
@@ -263,3 +280,5 @@ combined <- plot_grid(
 )
 
 ggsave("figures/Figure4_Combined.png", combined, dpi = 600, width = 6.5, height = 9, units = "in")
+# Vector version at the Elsevier 1.5-column width (140 mm) for final layout
+ggsave("figures/Figure4_Combined.pdf", combined, width = 140, height = 145, units = "mm", device = cairo_pdf)
