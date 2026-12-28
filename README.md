@@ -2,9 +2,11 @@
 
 This repository contains the raw data and code for:
 
-Rivera-Rincón N, EC Saurette, AE May, AG Appel, and LS Stevison. Effects of hypoxia and low temperature on female physiology and reproduction of *Drosophila melanogaster*. *Journal of Insect Physiology* (in press).
+- Rivera-Rincón N, EC Saurette, AE May, AG Appel, and LS Stevison. 2027. Effects of hypoxia and low temperature on female physiology and reproduction of *Drosophila melanogaster*. *Journal of Insect Physiology*. https://doi.org/10.1016/j.jinsphys.2026.105115
 
-The archived release is at Zenodo: https://doi.org/10.5281/zenodo.25698196.
+ - The archived repository release is at Zenodo: https://doi.org/10.5281/zenodo.25698196. 
+
+ - Raw ovary images are archived in AURORA at Auburn University: https://doi.org/10.35099/g77v-tb42.
 
 ## Abstract
 
